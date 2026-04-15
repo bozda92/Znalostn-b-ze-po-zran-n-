@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Znalostní báze — Práce po zranění | TrainingBase</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --bg:#131918;--surface:#1a2120;--surface2:#202928;--surface3:#263130;
+    --border:#2a3533;--border2:#354543;
+    --teal:#2dd4bf;--teal-bg:rgba(45,212,191,0.08);
+    --text:#e8eeec;--text2:#8fa39e;--text3:#5a706b;
+    --red:#f87171;--amber:#fbbf24;--green:#4ade80;--purple:#a78bfa;--blue:#60a5fa;
+    --radius:10px;--radius-sm:7px;
+  }
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);margin:0;}
+  .layout{display:flex;height:100vh;overflow:hidden;}
+
+  /* Sidebar */
+  .sidebar{width:270px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+  .sidebar-header{padding:16px 18px;border-bottom:1px solid var(--border);}
+  .logo-row{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+  .logo-mark{width:28px;height:28px;background:var(--teal);border-radius:7px;display:flex;align-items:center;justify-content:center;}
+  .logo-text{font-size:14px;font-weight:600;}
+  .book-title{font-size:13px;font-weight:600;margin-bottom:2px;}
+  .book-meta{font-size:11px;color:var(--text3);line-height:1.4;}
+  .sidebar-nav{flex:1;overflow-y:auto;padding:6px 0;}
+
+  /* Nav items */
+  .nav-section{padding:8px 18px 4px;font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--text3);text-transform:uppercase;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:8px 18px;cursor:pointer;transition:background .15s;border-left:2px solid transparent;}
+  .nav-item:hover{background:var(--surface2);}
+  .nav-item.active{background:var(--teal-bg);border-left-color:var(--teal);}
+  .nav-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .nav-text{font-size:12px;color:var(--text2);line-height:1.3;}
+  .nav-item.active .nav-text{color:var(--text);font-weight:500;}
+
+  /* Reader */
+  .reader{flex:1;overflow-y:auto;background:var(--bg);}
+  .reader-inner{max-width:720px;margin:0 auto;padding:40px 40px 80px;}
+
+  /* Page header */
+  .page-tag{font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--teal);text-transform:uppercase;margin-bottom:8px;}
+  .page-title{font-size:28px;font-weight:600;line-height:1.25;margin-bottom:8px;}
+  .page-desc{font-size:14px;color:var(--text3);line-height:1.6;margin-bottom:32px;max-width:580px;}
+
+  /* Phase timeline */
+  .phase-timeline{display:flex;gap:0;margin-bottom:28px;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+  .phase-block{flex:1;padding:12px 10px;text-align:center;cursor:pointer;transition:background .15s;border-right:1px solid var(--border);}
+  .phase-block:last-child{border-right:none;}
+  .phase-block.active{background:var(--teal-bg);}
+  .phase-block:hover:not(.active){background:var(--surface2);}
+  .phase-num{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;}
+  .phase-name{font-size:11px;font-weight:500;line-height:1.3;}
+  .phase-time{font-size:10px;color:var(--text3);margin-top:2px;}
+
+  /* Content blocks */
+  .section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;}
+  .section-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .section-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+  .section-title{font-size:14px;font-weight:600;}
+  .section-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+  .section-body{padding:16px 18px;}
+
+  .body-text{font-size:13px;color:var(--text2);line-height:1.8;margin-bottom:12px;}
+  .body-text:last-child{margin-bottom:0;}
+  .body-text strong{color:var(--text);}
+
+  /* Principle row */
+  .principle{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+  .principle:last-child{border-bottom:none;}
+  .principle-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+  .principle-body{}
+  .principle-title{font-size:13px;font-weight:600;margin-bottom:3px;}
+  .principle-desc{font-size:12px;color:var(--text2);line-height:1.6;}
+
+  /* Phase content box */
+  .phase-content{display:none;}
+  .phase-content.active{display:block;}
+
+  /* Key box */
+  .key-box{border-radius:var(--radius-sm);padding:12px 14px;margin:12px 0;}
+  .key-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px;}
+  .key-text{font-size:12px;line-height:1.7;}
+
+  /* List */
+  .check-list{display:flex;flex-direction:column;gap:6px;}
+  .check-list li{display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--text2);line-height:1.5;list-style:none;}
+  .check-list li::before{content:'→';color:var(--teal);flex-shrink:0;margin-top:1px;}
+
+  /* Warning */
+  .warning{background:rgba(248,113,113,0.07);border:1px solid rgba(248,113,113,0.2);border-radius:var(--radius-sm);padding:10px 13px;display:flex;gap:8px;margin:10px 0;}
+  .warning-icon{font-size:13px;flex-shrink:0;}
+  .warning-text{font-size:12px;color:var(--text2);line-height:1.6;}
+  .warning-text strong{color:var(--red);}
+
+  /* Progress criteria */
+  .criteria-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+  .criteria-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;}
+  .criteria-label{font-size:10px;font-weight:700;letter-spacing:.07em;color:var(--text3);text-transform:uppercase;margin-bottom:5px;}
+  .criteria-val{font-size:12px;color:var(--text);line-height:1.5;}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-row">
+        <div class="logo-mark">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1.5 9.5l3-3.5 2.5 2L10.5 3 12.5 5" stroke="#0d1a18" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="logo-text">TrainingBase</div>
+      </div>
+      <div class="book-title">Znalostní báze — Zranění</div>
+      <div class="book-meta">Principy práce s klientem po operaci nebo zranění. Obecná metodika — aplikovatelná na celé tělo.</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section">Obecné principy</div>
+      <div class="nav-item active" onclick="showPage('principy',this)">
+        <div class="nav-dot" style="background:var(--teal)"></div>
+        <div class="nav-text">Hierarchie přístupu po zranění</div>
+      </div>
+      <div class="nav-item" onclick="showPage('senzomotor',this)">
+        <div class="nav-dot" style="background:var(--purple)"></div>
+        <div class="nav-text">Senzorické vnímání a motorická kontrola</div>
+      </div>
+      <div class="nav-item" onclick="showPage('izometrie',this)">
+        <div class="nav-dot" style="background:var(--blue)"></div>
+        <div class="nav-text">Izometrie jako základ</div>
+      </div>
+      <div class="nav-item" onclick="showPage('sila',this)">
+        <div class="nav-dot" style="background:var(--amber)"></div>
+        <div class="nav-text">Budování síly a objem práce</div>
+      </div>
+      <div class="nav-item" onclick="showPage('plyometrie',this)">
+        <div class="nav-dot" style="background:var(--green)"></div>
+        <div class="nav-text">Plyometrie a návrat k výkonu</div>
+      </div>
+      <div class="nav-section">Fáze návratu</div>
+      <div class="nav-item" onclick="showPage('faze',this)">
+        <div class="nav-dot" style="background:var(--red)"></div>
+        <div class="nav-text">4 fáze návratu ke sportu</div>
+      </div>
+      <div class="nav-section">Kritéria & testování</div>
+      <div class="nav-item" onclick="showPage('kriteria',this)">
+        <div class="nav-dot" style="background:var(--teal)"></div>
+        <div class="nav-text">Kdy posunout dál — kritéria progrese</div>
+      </div>
+      <div class="nav-item" onclick="showPage('chyby',this)">
+        <div class="nav-dot" style="background:var(--red)"></div>
+        <div class="nav-text">Nejčastější chyby trenérů</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reader -->
+  <div class="reader">
+    <div class="reader-inner">
+
+      <!-- PAGE: PRINCIPY -->
+      <div id="page-principy" class="page">
+        <div class="page-tag">Znalostní báze · Základy</div>
+        <div class="page-title">Hierarchie přístupu po zranění</div>
+        <div class="page-desc">Zranění není jen problém tkáně — je to problém celého systému: mozek, nervový systém, svaly, klouby. Správná hierarchie přístupu rozhoduje o tom, jestli se klient vrátí rychle a bezpečně, nebo jestli se zraní znovu.</div>
+
+        <div class="section">
+          <div class="section-head">
+            <div class="section-icon" style="background:rgba(45,212,191,0.1);">🧠</div>
+            <div>
+              <div class="section-title">Proč začít od nervového systému, ne od svalu</div>
+              <div class="section-sub">Nejčastější chyba — přeskočit senzoriku a jít rovnou na sílu</div>
+            </div>
+          </div>
+          <div class="section-body">
+            <div class="body-text">Po zranění nebo operaci <strong>mozek ztratí důvěru v danou část těla.</strong> Proprioceptory jsou poškozené, nervové propojení oslabené, senzorická mapa nepřesná. Tělo v tomto stavu není schopné efektivně aktivovat svaly ani kontrolovat pohyb — proto je přidávání zátěže bez senzorické přípravy neefektivní a nebezpečné.</div>
+            <div class="body-text">Správná hierarchie po zranění:</div>
+
+            <div>
+              <div class="principle">
+                <div class="principle-icon" style="background:rgba(167,139,250,0.12);">1</div>
+                <div class="principle-body">
+                  <div class="principle-title" style="color:var(--purple);">Senzorické vnímání & propriocepce</div>
+                  <div class="principle-desc">Mozek musí nejdřív znovu "vidět" danou část těla. Bez tohoto kroku není aktivace svalů plná a koordinace chybná.</div>
+                </div>
+              </div>
+              <div class="principle">
+                <div class="principle-icon" style="background:rgba(96,165,250,0.12);">2</div>
+                <div class="principle-body">
+                  <div class="principle-title" style="color:var(--blue);">Motorická kontrola & koordinace</div>
+                  <div class="principle-desc">Schopnost provést pohyb správně, bez kompenzací. Základní pohybové vzory musí být stabilní předtím než přidáme zátěž.</div>
+                </div>
+              </div>
+              <div class="principle">
+                <div class="principle-icon" style="background:rgba(251,191,36,0.12);">3</div>
+                <div class="principle-body">
+                  <div class="principle-title" style="color:var(--amber);">Izometrie & kapacita tkáně</div>
+                  <div class="principle-desc">Budování síly bez pohybu kloubu — bezpečné zatížení tkáně, analgetický efekt, aktivace motorických jednotek.</div>
+                </div>
+              </div>
+              <div class="principle">
+                <div class="principle-icon" style="background:rgba(74,222,128,0.12);">4</div>
+                <div class="principle-body">
+                  <div class="principle-title" style="color:var(--green);">Síla v pohybu</div>
+                  <div class="principle-desc">Postupné přidávání rozsahu pohybu a zátěže. Koncentrická, excentrická, unilaterální práce.</div>
+                </div>
+              </div>
+              <div class="principle">
+                <div class="principle-icon" style="background:rgba(45,212,191,0.12);">5</div>
+                <div class="principle-body">
+                  <div class="principle-title" style="color:var(--teal);">Výbušnost & plyometrie</div>
+                  <div class="principle-desc">Rychlé silové projevy, dopady, změny směru. Poslední fáze před návratem ke sportu.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="key-box" style="background:var(--teal-bg);border:1px solid rgba(45,212,191,0.2);">
+              <div class="key-label" style="color:var(--teal);">Klíčový princip</div>
+              <div class="key-text" style="color:var(--text2);">Každá fáze musí být zvládnuta <strong style="color:var(--text);">konzistentně</strong> — ne dokonale, ale spolehlivě — než postoupíme dál. Spěch je nejčastější příčina re-injury.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <div class="section-icon" style="background:rgba(248,113,113,0.1);">⚡</div>
+            <div>
+              <div class="section-title">Co se děje v těle po zranění</div>
+            </div>
+          </div>
+          <div class="section-body">
+            <div class="body-text"><strong>Svalová atrofie:</strong> Nastupuje rychle — u imobilizace až 3–5 % týdně. Svaly kolem zraněné oblasti se "vypínají" jako ochranný reflex (arthrogenní svalová inhibice).</div>
+            <div class="body-text"><strong>Nervové propojení:</strong> Mnoho nervových vláken se při zranění "odpojí" od nervového signálu. Ztráta nervosvalové koordinace zvyšuje ztrátu svalové hmoty a ztěžuje její opětovné nabírání.</div>
+            <div class="body-text"><strong>Hormonální prostředí:</strong> Zvýšený myostatin (zpomaluje svalový růst), prozánětlivé cytokiny, snížená přítomnost satelitních buněk. Tělo se doslova staví <strong>proti budování svalové hmoty</strong> v akutní fázi po zranění.</div>
+            <div class="warning">
+              <div class="warning-icon">⚠</div>
+              <div class="warning-text"><strong>Arthrogenní svalová inhibice (AMI):</strong> Reflexní útlum svalové aktivace způsobený podrážděním kloubu. Klient "chce" aktivovat sval, ale nervový systém to blokuje. Nelze přetrénovat silou — musí se řešit senzoricky a analgeticky (kryoterapie, TENS, izometrie).</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAGE: SENZOMOTOR -->
+      <div id="page-senzomotor" class="page" style="display:none;">
+        <div class="page-tag">Znalostní báze · Neurologie</div>
+        <div class="page-title">Senzorické vnímání a motorická kontrola</div>
+        <div class="page-desc">Mozek řídí pohyb na základě senzorických vstupů. Po zranění jsou tyto vstupy zkreslené nebo chybí — a bez nich nelze očekávat plnou motorickou funkci.</div>
+
+        <div class="section">
+          <div class="section-head">
+            <div class="section-icon" style="background:rgba(167,139,250,0.1);">🔴</div>
+            <div>
+              <div class="section-title">Tři senzorické systémy které spolupracují</div>
+            </div>
+          </div>
+          <div class="section-body">
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(167,139,250,0.12);">👁</div>
+              <div class="principle-body">
+                <div class="principle-title">Vizuální systém</div>
+                <div class="principle-desc">Primární orientace v prostoru. Po zranění ho tělo přetěžuje — klient se dívá na nohu místo aby ji cítil. Cvičení se zavřenýma očima nutí mozek přejít na propriocepci.</div>
+              </div>
+            </div>
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(96,165,250,0.12);">⚖</div>
+              <div class="principle-body">
+                <div class="principle-title">Vestibulární systém</div>
+                <div class="principle-desc">Rovnováha a orientace hlavy. Stabilizace pohledu při pohybu hlavy (VOR — vestibulo-okulární reflex) snižuje "ohrožení" nervového systému a zlepšuje reflexní stabilitu celého těla. Práce s hlavou = práce s tělem.</div>
+              </div>
+            </div>
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(45,212,191,0.12);">🎯</div>
+              <div class="principle-body">
+                <div class="principle-title">Proprioceptivní systém</div>
+                <div class="principle-desc">Mechanoreceptory v kloubech, svalech a šlachách. Po zranění jsou poškozené nebo "zticha". Cíl: obnovit kvalitu a rychlost proprioceptivního signálu — zejména v nestabilních podmínkách.</div>
+              </div>
+            </div>
+            <div class="key-box" style="background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.2);">
+              <div class="key-label" style="color:var(--purple);">Praktická aplikace</div>
+              <div class="key-text" style="color:var(--text2);">Neuro blok na začátku tréninku: proprioceptivní drilly, pohyby s výzvou pro vestibulární systém (pohyb hlavy), bilaterální koordinace. Aktivuje vyšší motorická centra (SMA) a připravuje nervový systém na zátěž.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <div class="section-icon" style="background:rgba(45,212,191,0.1);">🔄</div>
+            <div>
+              <div class="section-title">Motorická kontrola — progrese komplexity</div>
+            </div>
+          </div>
+          <div class="section-body">
+            <div class="body-text">Motorická kontrola se trénuje od <strong>jednoduché → komplexní</strong> a od <strong>kontrolované → chaotické</strong> podmínky. Návrat ke sportu není hotov dokud klient nezvládá pohyb v nepředvídatelném prostředí.</div>
+            <ul class="check-list" style="margin-top:10px;">
+              <li>Stabilní povrch, oči otevřené, pomalý pohyb — základ</li>
+              <li>Nestabilní povrch nebo oči zavřené — střední výzva</li>
+              <li>Dual task (pohyb + kognitivní úloha) — pokročilá fáze</li>
+              <li>Reaktivní pohyby (na vizuální nebo zvukový podnět) — předsportovní fáze</li>
+              <li>Chaotické prostředí (kontakt, únava, stres) — finální testování</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <div class="section-icon" style="background:rgba(251,191,36,0.1);">📐</div>
+            <div>
+              <div class="section-title">Mobilita jako prerekvizita motorické kontroly</div>
+            </div>
+          </div>
+          <div class="section-body">
+            <div class="body-text">Bez potřebné mobility kloub kompenzuje — a kompenzace se zafixuje jako nový pohybový vzor. <strong>Distální mobilita + proximální stabilita</strong> je základní princip.</div>
+            <div class="body-text">Příklady: Koleno závisí na kotníku (distální mobilita) a kyčli (proximální stabilita). Rameno závisí na hrudní páteři a lopatce. Bederní páteř závisí na kyčli a hrudní páteři.</div>
+            <div class="warning">
+              <div class="warning-icon">⚠</div>
+              <div class="warning-text"><strong>Pozor:</strong> Posilovat bez dostatečné mobility = posilovat kompenzační vzor. Vždy nejdřív ověř, že klient má dostatečný rozsah pohybu bez bolesti.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAGE: IZOMETRIE -->
+      <div id="page-izometrie" class="page" style="display:none;">
+        <div class="page-tag">Znalostní báze · Silová příprava</div>
+        <div class="page-title">Izometrie jako základ po zranění</div>
+        <div class="page-desc">Izometrická kontrakce je první a nejdůležitější nástroj po zranění. Buduje sílu a kapacitu tkáně bez pohybu kloubu — a má prokázaný analgetický efekt.</div>
+
+        <div class="section">
+          <div class="section-head">
+            <div class="section-icon" style="background:rgba(96,165,250,0.1);">💪</div>
+            <div>
+              <div class="section-title">Proč izometrie funguje</div>
+            </div>
+          </div>
+          <div class="section-body">
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(96,165,250,0.12);">1</div>
+              <div class="principle-body">
+                <div class="principle-title">Analgetický efekt</div>
+                <div class="principle-desc">Izometrická kontrakce snižuje vnímání bolesti přes centrální nervový systém (kortikální inhibice). Efekt trvá 20–45 minut po kontrakci — využij to k zařazení dalšího tréninku.</div>
+              </div>
+            </div>
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(96,165,250,0.12);">2</div>
+              <div class="principle-body">
+                <div class="principle-title">Aktivace motorických jednotek bez dráždění kloubu</div>
+                <div class="principle-desc">Budujeme nervosvalové propojení a sílu bez nadměrného mechanického stresu na zraněnou strukturu. Ideální pro tendinopatie, pooperační stav a akutní fáze.</div>
+              </div>
+            </div>
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(96,165,250,0.12);">3</div>
+              <div class="principle-body">
+                <div class="principle-title">Překonání arthrogenní svalové inhibice</div>
+                <div class="principle-desc">Izometrie je jeden z mála způsobů jak dostat sval do aktivace i když nervový systém blokuje plnou kontrakci. Spojená s analgetickými metodami (led, TENS) je velmi efektivní.</div>
+              </div>
+            </div>
+            <div class="key-box" style="background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);">
+              <div class="key-label" style="color:var(--blue);">Doporučený protokol</div>
+              <div class="key-text" style="color:var(--text2);">5 × 45–60 sekund při 70–80 % maximálního úsilí · 2 min pauza · bez bolesti (max 3/10 VAS). Pro tendinopatie: může být mírná bolest ale musí klesat nebo vymizet během výdrže.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <div class="section-icon" style="background:rgba(251,191,36,0.1);">📈</div>
+            <div>
+              <div class="section-title">Progrese od izometrie dál</div>
+            </div>
+          </div>
+          <div class="section-body">
+            <ul class="check-list">
+              <li><strong>Izometrie</strong> — výdrž v pozici, žádný pohyb kloubu</li>
+              <li><strong>Pomalá koncentrika + excentrika</strong> — plný rozsah, nízká rychlost, přidáváme váhu</li>
+              <li><strong>Excentrická dominance</strong> — pomalé prodlužování pod zátěží. Klíčové pro šlachy a svaly. Buduje kapacitu tkáně nejlépe.</li>
+              <li><strong>Standardní silový trénink</strong> — normální tempo, progresivní přetížení</li>
+              <li><strong>Rychlostní a výbušná práce</strong> — krátké kontrakce, reaktivní pohyby</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAGE: SILA -->
+      <div id="page-sila" class="page" style="display:none;">
+        <div class="page-tag">Znalostní báze · Silová příprava</div>
+        <div class="page-title">Budování síly a objem práce po zranění</div>
+        <div class="page-desc">Síla je předpokladem pro návrat ke sportu. Ale budovat ji příliš rychle nebo bez dostatečné nervosvalové kontroly vede k re-injury.</div>
+
+        <div class="section">
+          <div class="section-head">
+            <div class="section-icon" style="background:rgba(251,191,36,0.1);">⚖</div>
+            <div>
+              <div class="section-title">Princip progresivního zatěžování po zranění</div>
+            </div>
+          </div>
+          <div class="section-body">
+            <div class="body-text">Tkáň potřebuje <strong>mechanický stres k hojení</strong> — ale přetížení zpomaluje hojení nebo způsobuje re-injury. Hledáme "sweet spot" — dostatečný stimul bez přetížení.</div>
+            <div class="body-text"><strong>Signály že zátěž je přiměřená:</strong> bolest max 3/10 VAS, bolest neroste v průběhu cvičení, den po tréninku není výrazně horší než den před. Pokud je bolest vyšší nebo roste — snížit zátěž nebo rozsah.</div>
+            <div class="key-box" style="background:rgba(251,191,36,0.07);border:1px solid rgba(251,191,36,0.2);">
+              <div class="key-label" style="color:var(--amber);">Pravidlo 10 %</div>
+              <div class="key-text" style="color:var(--text2);">Navyšuj celkový objem práce maximálně o 10 % týdně. Platí pro běh, silový trénink i sport-specifické aktivity. Rychlejší navyšování je hlavní příčina přetížení a opakovaných zranění.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <div class="section-icon" style="background:rgba(74,222,128,0.1);">🔃</div>
+            <div>
+              <div class="section-title">Excentrický trénink — klíč k hojení tkáně</div>
+            </div>
+          </div>
+          <div class="section-body">
+            <div class="body-text">Excentrická kontrakce (prodlužování svalu pod zátěží) je <strong>nejsilnější stimulus pro přestavbu šlach a svalů</strong>. Buduje kapacitu tkáně efektivněji než koncentrická práce.</div>
+            <ul class="check-list" style="margin-top:8px;">
+              <li>Pomalé tempo: 3–5 sekund ve fázi prodlužování</li>
+              <li>Nižší váha než při standardním tréninku — tkáň je zranitelná</li>
+              <li>Klíčové pro šlachová zranění (Achillova šlacha, patelární tendon, rotátorová manžeta)</li>
+              <li>Kombinuj s izometrií pro maximální efekt na tendinopatie</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <div class="section-icon" style="background:rgba(248,113,113,0.1);">🦵</div>
+            <div>
+              <div class="section-title">Unilaterální práce — symetrie jako kritérium</div>
+            </div>
+          </div>
+          <div class="section-body">
+            <div class="body-text">Asymetrie síly mezi levou a pravou končetinou je <strong>hlavní rizikový faktor re-injury</strong>. Cíl: zdravá strana je referenční bod.</div>
+            <div class="criteria-grid">
+              <div class="criteria-card">
+                <div class="criteria-label">Minimální symetrie pro silový trénink</div>
+                <div class="criteria-val">≥ 80 % síly zdravé končetiny</div>
+              </div>
+              <div class="criteria-card">
+                <div class="criteria-label">Minimální symetrie pro návrat ke sportu</div>
+                <div class="criteria-val">≥ 90 % síly zdravé končetiny</div>
+              </div>
+              <div class="criteria-card">
+                <div class="criteria-label">Test pro dolní končetiny</div>
+                <div class="criteria-val">Skok z jedné nohy do dálky, trojskok, CMJ</div>
+              </div>
+              <div class="criteria-card">
+                <div class="criteria-label">Test pro horní končetiny</div>
+                <div class="criteria-val">Hod medicinbalem, push-up, izokinetická síla</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAGE: PLYOMETRIE -->
+      <div id="page-plyometrie" class="page" style="display:none;">
+        <div class="page-tag">Znalostní báze · Výkon</div>
+        <div class="page-title">Plyometrie a návrat k výkonu</div>
+        <div class="page-desc">Plyometrie je poslední fáze před návratem ke sportu. Trénuje schopnost absorbovat a uvolnit energii rychle — klíčové pro sport kde jsou dopady, výskoky a změny směru.</div>
+
+        <div class="section">
+          <div class="section-head">
+            <div class="section-icon" style="background:rgba(74,222,128,0.1);">⬆</div>
+            <div>
+              <div class="section-title">Progrese plyometrie po zranění</div>
+            </div>
+          </div>
+          <div class="section-body">
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(74,222,128,0.12);">1</div>
+              <div class="principle-body">
+                <div class="principle-title">Absorbce — naučit tělo přistávat</div>
+                <div class="principle-desc">Začínáme sestupem ze zvýšeného bodu (step-down), dopadem z malé výšky. Měkké, tiché přistání = dobrá neuromuskulární kontrola. Tvrdé, hlasité = špatná absorpce — zvyšuje riziko zranění.</div>
+              </div>
+            </div>
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(74,222,128,0.12);">2</div>
+              <div class="principle-body">
+                <div class="principle-title">Bilaterální skoky</div>
+                <div class="principle-desc">Squat jump, countermovement jump — obě nohy. Nižší asymetrie zátěže. Kritérium pro postup: CMJ ≥ 90 % zdravé strany nebo symetrie ≥ 85 %.</div>
+              </div>
+            </div>
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(74,222,128,0.12);">3</div>
+              <div class="principle-body">
+                <div class="principle-title">Unilaterální skoky</div>
+                <div class="principle-desc">Skok z jedné nohy do dálky, triple hop. Odhalují asymetrie které bilaterální testy skryjí. Kritérium: ≥ 90 % výkonu zdravé strany.</div>
+              </div>
+            </div>
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(74,222,128,0.12);">4</div>
+              <div class="principle-body">
+                <div class="principle-title">Reaktivní a multidirektionální pohyby</div>
+                <div class="principle-desc">Změny směru, odrazy do stran, rotace. Simuluje reálné sportovní situace. Přidáváme kognitivní výzvy (reagovat na signál) — finální fáze před návratem.</div>
+              </div>
+            </div>
+            <div class="warning">
+              <div class="warning-icon">⚠</div>
+              <div class="warning-text"><strong>Prerekvizity pro plyometrii:</strong> Plný bezbolestný rozsah pohybu · Síla ≥ 80 % zdravé strany · Stabilní pohybový vzor bez kompenzací · Žádný otok ani výrazná bolest po předchozích trénincích.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAGE: FAZE -->
+      <div id="page-faze" class="page" style="display:none;">
+        <div class="page-tag">Znalostní báze · Protokol</div>
+        <div class="page-title">4 fáze návratu ke sportu</div>
+        <div class="page-desc">Obecný rámec aplikovatelný na všechna zranění. Časové rozsahy jsou orientační — postup řídí kritéria, ne kalendář.</div>
+
+        <div class="phase-timeline">
+          <div class="phase-block active" onclick="showPhase(1,this)">
+            <div class="phase-num" style="color:var(--red);">Fáze 1</div>
+            <div class="phase-name">Ochrana & aktivace</div>
+            <div class="phase-time">0–3 týdny</div>
+          </div>
+          <div class="phase-block" onclick="showPhase(2,this)">
+            <div class="phase-num" style="color:var(--amber);">Fáze 2</div>
+            <div class="phase-name">Mobilita & základní síla</div>
+            <div class="phase-time">3–8 týdnů</div>
+          </div>
+          <div class="phase-block" onclick="showPhase(3,this)">
+            <div class="phase-num" style="color:var(--blue);">Fáze 3</div>
+            <div class="phase-name">Silový rozvoj</div>
+            <div class="phase-time">8–16 týdnů</div>
+          </div>
+          <div class="phase-block" onclick="showPhase(4,this)">
+            <div class="phase-num" style="color:var(--green);">Fáze 4</div>
+            <div class="phase-name">Výkon & návrat</div>
+            <div class="phase-time">16+ týdnů</div>
+          </div>
+        </div>
+
+        <div id="phase-1" class="phase-content active">
+          <div class="section">
+            <div class="section-head">
+              <div class="section-icon" style="background:rgba(248,113,113,0.1);">🛡</div>
+              <div><div class="section-title">Fáze 1 — Ochrana & první aktivace</div><div class="section-sub">Cíl: zvládnout zánět, obnovit základní funkci, aktivovat sval</div></div>
+            </div>
+            <div class="section-body">
+              <div class="body-text"><strong>Priority:</strong></div>
+              <ul class="check-list" style="margin-bottom:12px;">
+                <li>Snížit otok a zánět (led, komprese, elevace, pohyb v bezbolestném rozsahu)</li>
+                <li>Obnovit základní rozsah pohybu — pasivně, pak aktivně</li>
+                <li>Aktivovat sval přes izometrické kontrakce (překonání AMI)</li>
+                <li>Zachovat kondici nezraněných částí těla</li>
+                <li>Neuro blok: proprioceptivní vnímání, vestibulární práce</li>
+              </ul>
+              <div class="warning">
+                <div class="warning-icon">⚠</div>
+                <div class="warning-text"><strong>Nepřeskakuj:</strong> Přidávání váhy bez svalové aktivace je kontraproduktivní. Nejdřív mozek musí umět sval zapnout.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="phase-2" class="phase-content">
+          <div class="section">
+            <div class="section-head">
+              <div class="section-icon" style="background:rgba(251,191,36,0.1);">🔧</div>
+              <div><div class="section-title">Fáze 2 — Mobilita & základní síla</div><div class="section-sub">Cíl: plný rozsah pohybu, silový základ, bezpečný pohybový vzor</div></div>
+            </div>
+            <div class="section-body">
+              <ul class="check-list" style="margin-bottom:12px;">
+                <li>Plný rozsah pohybu — aktivně, bez kompenzací</li>
+                <li>Základní silové cviky s nízkou zátěží (squat, hinge, push, pull, unilaterální)</li>
+                <li>Excentrická práce — pomalé tempo, budování kapacity tkáně</li>
+                <li>Bilaterální koordinace a stability — stoj na obou nohách, různé podmínky</li>
+                <li>Postupné zatěžování — pravidlo 10 % týdně</li>
+              </ul>
+              <div class="key-box" style="background:rgba(251,191,36,0.07);border:1px solid rgba(251,191,36,0.2);">
+                <div class="key-label" style="color:var(--amber);">Kritérium pro postup do fáze 3</div>
+                <div class="key-text" style="color:var(--text2);">Plný bezbolestný rozsah pohybu · Základní pohybové vzory bez kompenzací · Síla ≥ 60 % zdravé strany · Žádný výrazný otok po tréninku</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="phase-3" class="phase-content">
+          <div class="section">
+            <div class="section-head">
+              <div class="section-icon" style="background:rgba(96,165,250,0.1);">💪</div>
+              <div><div class="section-title">Fáze 3 — Silový rozvoj</div><div class="section-sub">Cíl: vybudovat sílu srovnatelnou se zdravou stranou, začít s výbušností</div></div>
+            </div>
+            <div class="section-body">
+              <ul class="check-list" style="margin-bottom:12px;">
+                <li>Progresivní přetížení — postupné navyšování váhy a objemu</li>
+                <li>Unilaterální cviky jako priorita (odhalují asymetrie)</li>
+                <li>Začátek plyometrie — absorpce dopadů, bilaterální skoky</li>
+                <li>Dynamická stabilita — pohyb v nestabilních podmínkách</li>
+                <li>Sport-specifické pohyby v kontrolovaném prostředí</li>
+              </ul>
+              <div class="key-box" style="background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);">
+                <div class="key-label" style="color:var(--blue);">Kritérium pro postup do fáze 4</div>
+                <div class="key-text" style="color:var(--text2);">Síla ≥ 80 % zdravé strany · CMJ symetrie ≥ 85 % · Triple hop ≥ 80 % · Žádná bolest při sport-specifickém pohybu</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="phase-4" class="phase-content">
+          <div class="section">
+            <div class="section-head">
+              <div class="section-icon" style="background:rgba(74,222,128,0.1);">🏆</div>
+              <div><div class="section-title">Fáze 4 — Výkon & návrat ke sportu</div><div class="section-sub">Cíl: plný výkon v nepředvídatelném prostředí, psychologická připravenost</div></div>
+            </div>
+            <div class="section-body">
+              <ul class="check-list" style="margin-bottom:12px;">
+                <li>Reaktivní pohyby a změny směru na vizuální/zvukový podnět</li>
+                <li>Rozvoj hbitosti — mnohočetné odrazy, rotace, decelerace</li>
+                <li>Trénink v podmínkách únavy (kdy kontrola selhává)</li>
+                <li>Vystavení sportovním situacím před návratem do plného kontaktu</li>
+                <li>Psychologická připravenost — ACL-RSI nebo podobný dotazník</li>
+              </ul>
+              <div class="key-box" style="background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.2);">
+                <div class="key-label" style="color:var(--green);">Kritérium pro návrat ke sportu</div>
+                <div class="key-text" style="color:var(--text2);">Síla ≥ 90 % zdravé strany · Skok symetrie ≥ 90 % · Pohybový vzor bez kompenzací i v únavě · Psychologická připravenost ≥ 65/100 · Bez bolesti a otoku po tréninku</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAGE: KRITERIA -->
+      <div id="page-kriteria" class="page" style="display:none;">
+        <div class="page-tag">Znalostní báze · Testování</div>
+        <div class="page-title">Kdy posunout dál — kritéria progrese</div>
+        <div class="page-desc">Progrese řízená kritérii, ne časem. Každý klient hojí jinak — ale každý musí splnit stejné funkční standardy.</div>
+
+        <div class="section">
+          <div class="section-head">
+            <div class="section-icon" style="background:rgba(45,212,191,0.1);">📊</div>
+            <div><div class="section-title">Funkční testy — obecné principy</div></div>
+          </div>
+          <div class="section-body">
+            <div class="body-text">Testuj vždy obě strany — zdravá strana je referenční hodnota. Limb Symmetry Index (LSI) = výkon zraněné / výkon zdravé × 100.</div>
+            <div class="criteria-grid">
+              <div class="criteria-card">
+                <div class="criteria-label">Silové testy</div>
+                <div class="criteria-val">Izokinetická síla · Maximální izometrie · 1RM nebo estimated 1RM</div>
+              </div>
+              <div class="criteria-card">
+                <div class="criteria-label">Funkční testy skoku</div>
+                <div class="criteria-val">CMJ · Skok z jedné nohy do dálky · Trojskok (hop, triple hop, cross-over)</div>
+              </div>
+              <div class="criteria-card">
+                <div class="criteria-label">Pohybové vzory</div>
+                <div class="criteria-val">Squat, hinge, push, pull, unilaterální vzory · Hodnocení videem</div>
+              </div>
+              <div class="criteria-card">
+                <div class="criteria-label">Psychologická připravenost</div>
+                <div class="criteria-val">ACL-RSI škála · Tampa Scale (strach z pohybu) · Subjektivní sebedůvěra</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <div class="section-icon" style="background:rgba(248,113,113,0.1);">🚦</div>
+            <div><div class="section-title">Signály že tempo je příliš rychlé</div></div>
+          </div>
+          <div class="section-body">
+            <ul class="check-list">
+              <li>Bolest > 3/10 VAS during cvičení nebo narůstá v průběhu</li>
+              <li>Výrazná bolest nebo otok den po tréninku (není lehká ztuhlost)</li>
+              <li>Klesající výkon oproti předchozímu tréninku</li>
+              <li>Kompenzace — klient mění pohybový vzor aby vyhnul bolesti</li>
+              <li>Poruchy spánku nebo celková únava neúměrná zátěži</li>
+            </ul>
+            <div class="warning" style="margin-top:12px;">
+              <div class="warning-icon">⚠</div>
+              <div class="warning-text"><strong>Pravidlo:</strong> Pokud jsou 2+ signály přítomné → sniž zátěž nebo objem o 20–30 % a znovu zhodnoť za 3–5 dní. Nikdy nepokračuj silou přes výraznou bolest.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAGE: CHYBY -->
+      <div id="page-chyby" class="page" style="display:none;">
+        <div class="page-tag">Znalostní báze · Praxe</div>
+        <div class="page-title">Nejčastější chyby trenérů při práci po zranění</div>
+        <div class="page-desc">Znalost těchto chyb je stejně důležitá jako znalost správného postupu.</div>
+
+        <div class="section">
+          <div class="section-body" style="padding-top:16px;">
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(248,113,113,0.12);">✕</div>
+              <div class="principle-body">
+                <div class="principle-title" style="color:var(--red);">Přeskočení neuro a senzorické fáze</div>
+                <div class="principle-desc">Trenér jde rovnou na "posilování" bez senzorické přípravy. Výsledek: sval se neaktivuje plně, kompenzace se zafixují, re-injury.</div>
+              </div>
+            </div>
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(248,113,113,0.12);">✕</div>
+              <div class="principle-body">
+                <div class="principle-title" style="color:var(--red);">Postup podle času, ne kritérií</div>
+                <div class="principle-desc">"Za 6 týdnů bude OK" — ale funkčně splňuje 40 % kritérií. Časové protokoly jsou orientační, ne závazné. Postup řídí testování.</div>
+              </div>
+            </div>
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(248,113,113,0.12);">✕</div>
+              <div class="principle-body">
+                <div class="principle-title" style="color:var(--red);">Zanedbání zdravé strany</div>
+                <div class="principle-desc">Klient trénuje jen zraněnou stranu. Zdravá strana je referenční hodnota — pokud i ona slábne, kritéria 90 % jsou nedosažitelná.</div>
+              </div>
+            </div>
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(248,113,113,0.12);">✕</div>
+              <div class="principle-body">
+                <div class="principle-title" style="color:var(--red);">Ignorování psychologické připravenosti</div>
+                <div class="principle-desc">Fyzicky připravený ale psychologicky ne = re-injury kvůli strachu z pohybu nebo naopak přílišné sebedůvěře. Testuj vždy obě dimenze.</div>
+              </div>
+            </div>
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(248,113,113,0.12);">✕</div>
+              <div class="principle-body">
+                <div class="principle-title" style="color:var(--red);">Příliš rychlé navyšování objemu</div>
+                <div class="principle-desc">Tkáň se hojí pomaleji než mozek a svaly se adaptují. Pravidlo 10 % týdně není volitelné — je to biologická realita.</div>
+              </div>
+            </div>
+            <div class="principle">
+              <div class="principle-icon" style="background:rgba(248,113,113,0.12);">✕</div>
+              <div class="principle-body">
+                <div class="principle-title" style="color:var(--red);">Trénink přes bolest</div>
+                <div class="principle-desc">"Trochu to bolí ale zvládne to" — bolest je signál, ne slabost. Výjimka: tendinopatie kde je mírná bolest (2–3/10) přijatelná pokud klesá během výdrže.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  function showPage(id, clickedItem) {
+    document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+    document.getElementById('page-' + id).style.display = 'block';
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    clickedItem.classList.add('active');
+    document.querySelector('.reader').scrollTop = 0;
+  }
+
+  function showPhase(num, clickedBlock) {
+    document.querySelectorAll('.phase-content').forEach(p => p.classList.remove('active'));
+    document.getElementById('phase-' + num).classList.add('active');
+    document.querySelectorAll('.phase-block').forEach(b => b.classList.remove('active'));
+    clickedBlock.classList.add('active');
+  }
+</script>
+</body>
+</html>
